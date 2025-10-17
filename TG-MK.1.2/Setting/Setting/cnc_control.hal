@@ -1,0 +1,65 @@
+# Load the parallel port driver
+loadrt hal_parport cfg="0x378"
+
+# Load the stepgen component
+loadrt stepgen step_type=0,0,0
+loadrt pwmgen output_type=0
+
+# Create a real-time thread
+loadrt threads name1=base-thread period1=115000 name2=servo-thread period2=1000000
+setp parport.0.reset-time 5000
+
+# Add functions to the thread
+addf parport.0.read base-thread
+addf stepgen.make-pulses base-thread
+addf parport.0.write base-thread
+addf parport.0.reset base-thread
+
+addf stepgen.capture-position servo-thread
+addf stepgen.update-freq servo-thread
+addf pwmgen.update servo-thread
+addf pwmgen.make-pulses base-thread
+
+
+# Connect stepgen outputs to parallel port pins
+net 	x-step 		stepgen.0.step 		parport.0.pin-01-out
+net 	x-dir 		stepgen.0.dir 		parport.0.pin-14-out
+net 	y-step 		stepgen.1.step 	 	parport.0.pin-02-out
+net 	y-dir 		stepgen.1.dir 		parport.0.pin-03-out
+net 	z-step 		stepgen.2.step 	 	parport.0.pin-16-out
+net 	z-dir 		stepgen.2.dir 		parport.0.pin-04-out
+net 	pen 		pwmgen.0.pwm 	 	parport.0.pin-08-out
+setp parport.0.pin-01-out-reset 1
+setp parport.0.pin-02-out-reset 1
+setp parport.0.pin-16-out-reset 1
+setp pwmgen.0.pwm-freq 5.0
+setp pwmgen.0.scale 1
+setp pwmgen.0.offset 0.11428571428571428
+setp pwmgen.0.dither-pwm true
+
+
+# Set stepgen parameters
+setp stepgen.0.steplen 1
+setp stepgen.0.stepspace 1
+setp stepgen.0.dirsetup 35000
+setp stepgen.0.dirhold 35000
+setp stepgen.0.maxvel 4300
+setp stepgen.0.maxaccel 10000
+setp stepgen.0.enable TRUE
+setp stepgen.1.steplen 1
+setp stepgen.1.stepspace 1
+setp stepgen.1.dirsetup 35000
+setp stepgen.1.dirhold 35000
+setp stepgen.1.maxvel 4300
+setp stepgen.1.maxaccel 10000
+setp stepgen.1.enable TRUE
+setp stepgen.2.steplen 1
+setp stepgen.2.stepspace 1
+setp stepgen.2.dirsetup 35000
+setp stepgen.2.dirhold 35000
+setp stepgen.2.maxvel 120
+setp stepgen.2.maxaccel 10000
+setp stepgen.2.enable TRUE
+setp pwmgen.0.value 0.75
+# Start the thread
+start
